@@ -1,8 +1,9 @@
 const express = require("express")
-const { mediaAnalysis } = require("../controllers/mediaAnalysis.controller")
+const { analyseMediaHandler } = require("../services/analyseMedia.controller")
+// const { extractMetaData } = require("../controllers/mediaAnalysis.controller")
 const analyseMediaRouter = express.Router()
 
-analyseMediaRouter.get("/:projectId/userInput/:userInputId/analyseMedia",mediaAnalysis)
+analyseMediaRouter.get("/:projectId/userInput/:userInputId/analyseMedia",analyseMediaHandler)
 
 module.exports = {
     analyseMediaRouter

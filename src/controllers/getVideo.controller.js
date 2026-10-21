@@ -14,7 +14,7 @@ async function getProjectVideo(projectId, userInputId) {
             videoMimeType: true,
         },
         });
-        console.log(`Input: ${input}`)
+        // console.log(`Input: ${input}`)
         if (!input || !input.videoKey){
             const error = new Error("Video not found");
             error.statusCode = 404;
