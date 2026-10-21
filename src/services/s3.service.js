@@ -2,8 +2,11 @@ require("dotenv").config();
 
 const multer = require("multer");
 const multerS3 = require("multer-s3");
-const { S3Client, DeleteObjectCommand } = require("@aws-sdk/client-s3");
+const { S3Client, DeleteObjectCommand, GetObjectCommand, Bucket$ } = require("@aws-sdk/client-s3");
 const { randomUUID } = require("node:crypto");
+
+
+const {getSignedUrl} = require("@aws-sdk/s3-request-presigner")
 
 const s3 = new S3Client({
   region: process.env.AWS_REGION,
@@ -47,4 +50,16 @@ async function deleteVideo(key) {
   );
 }
 
-module.exports = { uploadVideo, deleteVideo };
+
+async function getVideoUrl(videoKey) {
+  const command = new GetObjectCommand({
+    Bucket: bucket,
+    Key: videoKey
+  })
+
+  return getSignedUrl(s3, command, {
+    expiresIn: 600,
+  })
+}
+
+module.exports = { uploadVideo, deleteVideo, getVideoUrl };
