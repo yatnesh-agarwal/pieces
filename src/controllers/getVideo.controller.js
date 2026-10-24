@@ -28,7 +28,10 @@ async function getProjectVideo(projectId, userInputId) {
         //     videoMimeType: input.videoMimeType,
         //     expiresIn: 600,
         // })
-        return videoUrl
+        return {
+            videoUrl,
+            videoMimeType: input.videoMimeType || "video/mp4",
+        }
 
 
     }

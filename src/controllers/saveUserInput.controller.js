@@ -1,7 +1,7 @@
 const prisma = require("../db/prisma")
 const { uploadLocalVideo, deleteVideo } = require("../services/s3.service")
 const { generateCreativeBrief } = require("../services/creativeBrief.service")
-const {GoogleGenAI} = require("@google/genai")
+const {GoogleGenAI} = require("@google/genai");
 const ai = new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY
 })
@@ -70,6 +70,10 @@ function httpError(statusCode, message){
     return error
 }
 
+async function creative_brief(prompt) {
+    return await generateCreativeBrief(prompt);
+}
+
 async function saveUserInput(req,res){
     let videoKey
     let databaseSaved = false
@@ -97,8 +101,8 @@ async function saveUserInput(req,res){
             throw httpError(400,"A video file is required"); // Video upload not mandatory remove this after testing
         }
 
-        const creativeBrief = await generateCreativeBrief(prompt)
-        const videoAnalysis = await runVideoAnalysis(videoFile);
+        // const creativeBrief = await generateCreativeBrief(prompt)
+        const creativeBrief = await creative_brief(prompt)
         videoKey = await uploadLocalVideo({
             filePath: videoFile.path,
             mimeType: videoFile.mimetype,
@@ -130,8 +134,7 @@ async function saveUserInput(req,res){
             projectId,
             userInputId: String(savedInput.id),
             status: "INPUT_RECEIVED",
-            creativeBrief,
-            videoAnalysis
+            creativeBrief
         });
 
     }catch(err){
@@ -149,60 +152,56 @@ async function saveUserInput(req,res){
 
 
 
-// async function saveUserInput(req, res) {
-//     const filePath = path.resolve(req.file.path)
-//     console.log(filePath)
-// }j
 
 
-async function runVideoAnalysis(videoFile) {
-    if (!videoFile) {
-        throw httpError(400, "Upload a video first!");
-    }
+// async function runVideoAnalysis(videoFile) {
+//     if (!videoFile) {
+//         throw httpError(400, "Upload a video first!");
+//     }
 
-    let uploadedFile = await ai.files.upload({
-        file: videoFile.path,
-        config: {
-            mimeType: videoFile.mimetype,
-        },
-    });
+//     let uploadedFile = await ai.files.upload({
+//         file: videoFile.path,
+//         config: {
+//             mimeType: videoFile.mimetype,
+//         },
+//     });
 
-    // Wait until Gemini finishes processing the video.
-    while (
-        !uploadedFile.state ||
-        uploadedFile.state.toString() !== "ACTIVE"
-    ) {
-        if (uploadedFile.state?.toString() === "FAILED") {
-            throw new Error("Gemini failed to process the video.");
-        }
+//     // Wait until Gemini finishes processing the video.
+//     while (
+//         !uploadedFile.state ||
+//         uploadedFile.state.toString() !== "ACTIVE"
+//     ) {
+//         if (uploadedFile.state?.toString() === "FAILED") {
+//             throw new Error("Gemini failed to process the video.");
+//         }
 
-        await new Promise(resolve => setTimeout(resolve, 5000));
+//         await new Promise(resolve => setTimeout(resolve, 5000));
 
-        uploadedFile = await ai.files.get({
-            name: uploadedFile.name,
-        });
-    }
+//         uploadedFile = await ai.files.get({
+//             name: uploadedFile.name,
+//         });
+//     }
 
-    const response = await ai.models.generateContent({
-        model: "gemini-3-flash-preview",
-        contents: [
-            {
-                fileData: {
-                    fileUri: uploadedFile.uri,
-                    mimeType: uploadedFile.mimeType,
-                },
-            },
-            {
-                text: systemPrompt,
-            },
-        ],
-        config: {
-            responseMimeType: "application/json",
-        },
-    });
+//     const response = await ai.models.generateContent({
+//         model: "gemini-3-flash-preview",
+//         contents: [
+//             {
+//                 fileData: {
+//                     fileUri: uploadedFile.uri,
+//                     mimeType: uploadedFile.mimeType,
+//                 },
+//             },
+//             {
+//                 text: systemPrompt,
+//             },
+//         ],
+//         config: {
+//             responseMimeType: "application/json",
+//         },
+//     });
 
-    return JSON.parse(response.text);
-}
+//     return JSON.parse(response.text);
+// }
 
 
-module.exports = {saveUserInput}
+module.exports = {saveUserInput, creative_brief}
