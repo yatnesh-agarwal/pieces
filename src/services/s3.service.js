@@ -2,7 +2,8 @@ require("dotenv").config();
 
 const multer = require("multer");
 const multerS3 = require("multer-s3");
-const { S3Client, DeleteObjectCommand, GetObjectCommand, Bucket$ } = require("@aws-sdk/client-s3");
+const fs = require("node:fs");
+const { S3Client, DeleteObjectCommand, GetObjectCommand, PutObjectCommand } = require("@aws-sdk/client-s3");
 const { randomUUID } = require("node:crypto");
 
 
@@ -50,6 +51,21 @@ async function deleteVideo(key) {
   );
 }
 
+async function uploadLocalVideo({ filePath, mimeType, projectId }) {
+  const key = `projects/${projectId}/original/${randomUUID()}`;
+
+  await s3.send(
+    new PutObjectCommand({
+      Bucket: bucket,
+      Key: key,
+      Body: fs.createReadStream(filePath),
+      ContentType: mimeType,
+    })
+  );
+
+  return key;
+}
+
 
 async function getVideoUrl(videoKey) {
   const command = new GetObjectCommand({
@@ -62,4 +78,4 @@ async function getVideoUrl(videoKey) {
   })
 }
 
-module.exports = { uploadVideo, deleteVideo, getVideoUrl };
+module.exports = { uploadVideo, uploadLocalVideo, deleteVideo, getVideoUrl };

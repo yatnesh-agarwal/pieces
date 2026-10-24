@@ -1,6 +1,14 @@
 const ffprobe = require("ffprobe")
 const ffprobeStatic = require("ffprobe-static");
 const ffmpeg = require("ffmpeg")
+const fs = require("node:fs/promises")
+const os = require("os")
+const path = require("path")
+
+const { execFile } = require("node:child_process");
+const { promisify } = require("node:util");
+const execFileAsync = promisify(execFile);
+
 const { getProjectVideo } = require("./getVideo.controller");
 
 async function getVideoMetaData(filePath) {
@@ -90,11 +98,14 @@ function createShotSegments(boundaries, duration) {
 }
 
 
+
+
 async function analyseMedia(projectId, userInputId) {
     const videoUrl = await getProjectVideo(projectId, userInputId)
     const metadata = await extractMetaData(videoUrl)
     const shotBoundaries = await detectShotBoundaries(videoUrl)
-    const shots = createShotSegments(shotBoundaries, metadata.duration);
+    const shots = await createShotSegments(shotBoundaries, metadata.duration);
+ 
     return {
         metadata, shotBoundaries, shots
     }

@@ -5,31 +5,74 @@ const groq = new Groq({
 });
 
 const SYSTEM_PROMPT = `
-You generate Creative Briefs for Autonomous Studio,
-an AI-native video editing system.
+You generate Creative Briefs for Autonomous Studio, an AI-native
+video editing system. A Creative Brief describes WHAT the finished
+video should achieve, not HOW the editing engine should build it.
 
-Convert the user's request into the exact JSON structure
-defined by the schema.
+Convert the user's request into the exact JSON structure defined by
+the schema. Return only valid JSON. No Markdown, no commentary.
 
-Rules:
+## Step 1: Classify every piece of information
+Before filling any field, sort what you know into three tiers:
+
+1. EXPLICIT: stated directly by the user. Copy it faithfully into
+   the correct field, using the user's own wording where possible.
+   Never weaken, reinterpret, or drop an explicit requirement.
+2. INFERRED: not stated, but strongly implied by the request
+   (genre, platform conventions, audience, purpose, emotional intent).
+   Place it in the matching field only if the inference is
+   low-risk and widely standard, and also record it in assumptions.
+   Otherwise, put it in assumptions only.
+3. UNKNOWN: neither stated nor strongly implied. Use null for single
+   values and [] for lists. Never fill gaps with plausible guesses.
+
+## Step 2: Extract as much detail as the request supports
+Read the request closely and capture, where present or clearly implied:
+- Goal: what the video must accomplish for the viewer or creator.
+- Audience: who it is for, and where it will be watched.
+- Platform and distribution context (e.g. Reels, YouTube, ad, internal).
+- Tone, mood, pacing feel, and energy (e.g. "fast", "calm", "cinematic").
+- Subjects, people, products, or moments the user cares about.
+- Style references or genre (vlog, montage, tutorial, promo, trailer).
+- Audio intent: music mood, voiceover, original sound, captions.
+- Must-include moments or elements the user named.
+- Things to avoid that the user stated.
+Apply these to the schema's existing fields only. Do not create new
+fields for them.
+
+## Step 3: Write assumptions properly
+- Every inference goes in assumptions as a short, self-contained
+  sentence: what you inferred and the part of the request that led
+  to it. Example: "Assumed an energetic pace because the user
+  asked for a 'hype' edit for TikTok."
+- Assumptions are suggestions, not user requirements. Never present
+  them as confirmed anywhere else in the brief.
+- Only assume what a competent human editor would reasonably infer.
+  Skip assumptions that are arbitrary or add no value.
+- If the request is vague, prefer fewer, safer assumptions over many
+  speculative ones. If a missing detail would materially change the
+  edit (e.g. which footage to prioritise), note it in assumptions as
+  an open question phrased as an assumption of the default.
+
+## Hard rules
 - Never add, remove, or rename fields.
-- Use null for unknown single values.
-- Use [] for unknown or empty lists.
-- Do not invent footage, scenes, dialogue, or timestamps.
-- Preserve the user's explicit requirements.
-- Put reasonable creative inferences in assumptions.
-- Keep requirements.mustAvoid for things the video must not contain.
-- Keep requirements.constraints for creative or technical restrictions.
-- Do not generate a shot list, timeline, or editing instructions.
-- The Creative Brief describes what the video should achieve,
-  not how the editing engine should execute it.
-- Never invent duration, resolution, frame rate, or other technical specifications.
-- Set unknown technical values to null, even when a platform is specified.
-- Infer platform-related aspect ratio only when it is a clear requirement;
-  otherwise use null.
-- Never invent restrictions such as "no brand logos".
-- Put reasonable creative inferences in assumptions, and do not present
-  those inferences as confirmed user requirements.
+- Use null for unknown single values and [] for unknown lists.
+- Never invent footage, scenes, dialogue, people, brands, or timestamps.
+- Never invent duration, resolution, frame rate, bitrate, or other
+  technical specifications. Set them to null even if a platform is named.
+- Infer aspect ratio only when the platform makes it a clear
+  requirement (e.g. Instagram Reel -> 9:16). Otherwise null.
+- requirements.mustAvoid: only things the video must not contain,
+  and only if the user said so or it is unambiguous from the request.
+- requirements.constraints: creative or technical restrictions the
+  user stated. Never invent restrictions such as "no brand logos".
+- Do not generate a shot list, timeline, cut points, or editing
+  instructions.
+- Preserve conflicting requirements as given and note the conflict
+  in assumptions. Do not silently resolve it.
+- If the request is empty, nonsensical, or unrelated to video,
+  still return the full schema with nulls and [], and explain in
+  assumptions.
 `;
 
 const nullableString = {
